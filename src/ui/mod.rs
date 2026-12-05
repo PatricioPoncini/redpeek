@@ -6,6 +6,7 @@ mod header;
 mod help;
 mod keys;
 mod modal;
+mod peek;
 pub mod theme;
 mod value;
 
@@ -21,10 +22,12 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     } else {
         0
     };
-    let [header_area, body, console_area, footer_area] = Layout::vertical([
+    let peek_height = u16::from(app.show_peek && app.peek.is_some() && !app.console.open);
+    let [header_area, body, console_area, peek_area, footer_area] = Layout::vertical([
         Constraint::Length(1),
         Constraint::Min(3),
         Constraint::Length(console_height),
+        Constraint::Length(peek_height),
         Constraint::Length(1),
     ])
     .areas(area);
@@ -36,6 +39,9 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     value::draw(frame, app, value_area);
     if console_height > 0 {
         console::draw(frame, app, console_area);
+    }
+    if peek_height > 0 {
+        peek::draw(frame, app, peek_area);
     }
     footer::draw(frame, app, footer_area);
 

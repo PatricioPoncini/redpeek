@@ -10,6 +10,9 @@ separator = ":"
 # COUNT hint for every SCAN round-trip. Higher = fewer round-trips, bigger batches.
 scan_count = 500
 
+# Show the redis-cli command behind every action (toggle in the app with `c`).
+show_commands = true
+
 [profiles.local]
 url = "redis://127.0.0.1:6379"
 

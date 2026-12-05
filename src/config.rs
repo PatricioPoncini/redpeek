@@ -37,6 +37,8 @@ pub struct Config {
     pub separator: String,
     /// `COUNT` hint for each `SCAN` round-trip.
     pub scan_count: usize,
+    /// Show the redis-cli command behind each action (toggle with `c`).
+    pub show_commands: bool,
     pub profiles: BTreeMap<String, Profile>,
 }
 
@@ -46,6 +48,7 @@ impl Default for Config {
             default_profile: None,
             separator: ":".into(),
             scan_count: 500,
+            show_commands: true,
             profiles: BTreeMap::new(),
         }
     }

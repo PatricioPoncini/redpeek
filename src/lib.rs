@@ -2,18 +2,20 @@
 //!
 //! The crate is split in layers:
 //! - [`db`]: everything that talks to Redis (no UI knowledge).
-//! - [`tree`], [`console`], [`input`]: pure, unit-tested logic.
+//! - [`tree`], [`console`], [`input`], [`peek`]: pure, unit-tested logic.
 //! - [`app`]: application state and the operations that mutate it.
 //! - [`keymap`]: translates key presses into [`app::App`] operations.
 //! - [`ui`]: stateless-ish rendering of [`app::App`] with ratatui.
 
 pub mod app;
 pub mod cli;
+pub mod clipboard;
 pub mod config;
 pub mod console;
 pub mod db;
 pub mod input;
 pub mod keymap;
+pub mod peek;
 pub mod tree;
 pub mod ui;
 

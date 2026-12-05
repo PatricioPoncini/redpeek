@@ -13,12 +13,14 @@ use nucleo_matcher::Matcher;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::task::JoinHandle;
 
+use crate::clipboard;
 use crate::config::{Config, Target};
 use crate::console::{self, History};
 use crate::db::client::{self, Conn, ConnInfo};
 use crate::db::format::{compact_json, format_reply, lossy};
 use crate::db::{Cursor, KeyMeta, LoadedValue, ValueData};
 use crate::input::Input;
+use crate::peek::{self, Peek};
 use crate::tree::{KeyTree, Row, RowKind};
 
 const FETCH_DEBOUNCE: Duration = Duration::from_millis(120);
@@ -206,6 +208,11 @@ pub struct App {
     pub modal: Option<Modal>,
     pub console: ConsoleState,
     pub status: Option<Status>,
+    /// The redis-cli command equivalent to the last action.
+    pub peek: Option<Peek>,
+    pub show_peek: bool,
+    /// After a write, the reload of this key must not replace the write command.
+    peek_sticky: Option<String>,
     pub tick: u64,
     pub should_quit: bool,
 }
@@ -220,6 +227,9 @@ impl App {
         history: History,
     ) -> Self {
         Self {
+            show_peek: config.show_commands,
+            peek: None,
+            peek_sticky: None,
             readonly: target.readonly || cli_readonly,
             db: target.db.unwrap_or(0),
             addr: String::new(),
@@ -334,6 +344,10 @@ impl App {
                 self.addr = info.addr;
                 self.db = info.db;
                 self.start_scan();
+                let scan = peek::scan(&self.server_pattern, self.config.scan_count.max(1));
+                let mut connect = peek::connect(&self.target.url, self.db);
+                connect.related = vec![scan.command, "DBSIZE".into()];
+                self.peek = Some(connect);
             }
             Msg::ConnectFailed { gen, error } if gen == self.conn_gen => {
                 self.conn_state = ConnState::Failed(error.clone());
@@ -370,6 +384,11 @@ impl App {
                 if let Some(meta) = self.keys.get_mut(&value.key) {
                     meta.ttl_ms = value.ttl_ms;
                     meta.ktype = value.ktype;
+                }
+                if self.peek_sticky.as_deref() == Some(value.key.as_str()) {
+                    self.peek_sticky = None;
+                } else {
+                    self.peek = Some(peek::value(&value));
                 }
                 self.value = Some(value);
             }
@@ -515,6 +534,7 @@ impl App {
         let gen = self.scan_gen;
         let pattern = self.server_pattern.clone();
         let count = self.config.scan_count.max(1);
+        self.peek = Some(peek::scan(&pattern, count));
         let tx = self.tx.clone();
 
         self.scan_task = Some(tokio::spawn(async move {
@@ -822,6 +842,7 @@ impl App {
             return;
         };
         let req = self.value_req;
+        self.peek = Some(Peek::new(peek::page(&key, ktype, Some(&cursor))));
         self.page_loading = self.spawn(move |mut conn| async move {
             match client::fetch_page(&mut conn, &key, ktype, Some(cursor)).await {
                 Ok((data, next)) => Msg::Page { req, data, next },
@@ -933,6 +954,7 @@ impl App {
         if !self.guard_write() {
             return;
         }
+        self.peek = Some(peek::delete(&key));
         self.spawn(move |mut conn| async move {
             match client::delete(&mut conn, &key).await {
                 Ok(true) => Msg::Written {
@@ -954,6 +976,8 @@ impl App {
         }
         match kind {
             InputKind::EditString { key } => {
+                self.peek = Some(peek::set_string(&key, &value));
+                self.peek_sticky = Some(key.clone());
                 self.spawn(move |mut conn| async move {
                     match client::set_string(&mut conn, &key, &value).await {
                         Ok(()) => Msg::Written {
@@ -972,6 +996,8 @@ impl App {
                         return;
                     }
                 };
+                self.peek = Some(peek::set_ttl(&key, seconds));
+                self.peek_sticky = Some(key.clone());
                 self.spawn(move |mut conn| async move {
                     match client::set_ttl(&mut conn, &key, seconds).await {
                         Ok(()) => Msg::Written {
@@ -990,6 +1016,8 @@ impl App {
                 if to.is_empty() || to == key {
                     return;
                 }
+                self.peek = Some(peek::rename(&key, &to));
+                self.peek_sticky = Some(to.clone());
                 self.spawn(move |mut conn| async move {
                     match client::rename(&mut conn, &key, &to).await {
                         Ok(()) => Msg::Written {
@@ -1001,6 +1029,43 @@ impl App {
                 });
             }
         }
+    }
+
+    // ---------------------------------------------------------------- peek
+
+    /// `c`: show / hide the redis-cli command bar.
+    pub fn toggle_peek(&mut self) {
+        self.show_peek = !self.show_peek;
+        self.set_info(if self.show_peek {
+            "showing redis-cli commands (c hides them)"
+        } else {
+            "redis-cli commands hidden (c shows them)"
+        });
+    }
+
+    /// `y`: copy the last command to the clipboard.
+    pub fn copy_peek(&mut self) {
+        match self.peek.as_ref().map(|p| p.command.clone()) {
+            Some(command) => {
+                let how = clipboard::copy(&command);
+                self.set_info(format!("{how}: {command}"));
+            }
+            None => self.set_error("no command to copy yet"),
+        }
+    }
+
+    /// `C`: open the console with the last command, ready to tweak and run.
+    pub fn edit_peek_in_console(&mut self) {
+        let Some(command) = self.peek.as_ref().map(|p| p.command.clone()) else {
+            self.set_error("no command to edit yet");
+            return;
+        };
+        if command.starts_with("redis-cli") {
+            self.set_error("that's a shell command; run it in your terminal (y copies it)");
+            return;
+        }
+        self.open_console();
+        self.console.input.set(command);
     }
 
     // ------------------------------------------------------------- console

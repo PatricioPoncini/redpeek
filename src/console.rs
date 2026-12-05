@@ -24,6 +24,16 @@ pub fn parse_args(line: &str) -> Result<Vec<String>, String> {
                             Some('n') => current.push('\n'),
                             Some('r') => current.push('\r'),
                             Some('t') => current.push('\t'),
+                            Some('x') => {
+                                let hex: String = chars.clone().take(2).collect();
+                                match u8::from_str_radix(&hex, 16) {
+                                    Ok(byte) if hex.len() == 2 => {
+                                        current.push(char::from(byte));
+                                        chars.nth(1);
+                                    }
+                                    _ => current.push('x'),
+                                }
+                            }
                             Some(other) => current.push(other),
                             None => return Err("unbalanced quotes".into()),
                         },

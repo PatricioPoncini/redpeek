@@ -20,6 +20,7 @@
 - **Value viewer by type.** Strings, with JSON pretty-printed and highlighted. Hashes as a field/value table, lists with indexes, sets, sorted sets with scores, streams, and RedisJSON. Big collections are paged: press `m` to load more.
 - **Metadata at a glance.** Type, TTL, memory usage and length.
 - **Basic editing.** Delete with confirmation, edit a string (its TTL is kept), set or remove a TTL, and rename (never overwrites an existing key).
+- **Learn Redis as you click.** A bar shows the exact `redis-cli` command behind every action (`HGETALL user:1`, `LRANGE queue 100 199`, `EXPIRE k 300`…), with the TTL/length/memory commands next to it. `y` copies it, `C` opens it in the console to tweak and run. No other Redis TUI does this.
 - **Embedded console.** `:` runs any Redis command, with history, tab completion and redis-cli style output.
 - **Profiles.** Keep local, staging and prod in a config file, switch with `p`, and change database with `0`–`9`.
 - **Read-only mode.** `--readonly` or `readonly = true` on a profile blocks every write, including console commands.
@@ -62,6 +63,7 @@ redpeek --help
 | `0`–`9` | switch database |
 | `p` | connection profiles |
 | `:` | console |
+| `c` · `y` · `C` | show/hide the redis-cli bar · copy its command · edit it in the console |
 | `?` | help overlay |
 | `q` / `ctrl-c` | quit |
 
@@ -74,6 +76,7 @@ See [`config.example.toml`](config.example.toml):
 default_profile = "local"
 separator = ":"
 scan_count = 500
+show_commands = true   # the redis-cli bar (toggle with c)
 
 [profiles.local]
 url = "redis://127.0.0.1:6379"

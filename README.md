@@ -1,22 +1,17 @@
-# redpeek
+<p align="center">
+  <img src="assets/logo.svg" width="180" alt="redpeek logo: a red spy with a magnifying glass">
+</p>
 
-A lightweight terminal UI for Redis. You get the visual overview of RedisInsight and the
-speed of `redis-cli` in a single small binary, and you don't have to memorize
-`SCAN`/`HGETALL`/`ZRANGE … WITHSCORES` just to see what is in a key.
+<h1 align="center">redpeek</h1>
 
-```
- redpeek  local · 127.0.0.1:6379 · db0 · 1,234 keys
-╭ Keys 1,234 ─────────────────╮╭ user:1 HASH · TTL no expiry · 184 B · 4 items ──────╮
-│ ▸ bulk (200)                ││ name       │ User 1                                │
-│ ▾ config (3)                ││ email      │ user1@example.com                     │
-│   STR  config:app:name      ││ plan       │ free                                  │
-│   STR  config:feature-flags ││ created_at │ 2026-02-11                            │
-│ ▾ user (26)                 ││                                                    │
-│   HASH user:1               ││                                                    │
-│   HASH user:2               ││                                                    │
-╰─ / usr ─────────────────────╯╰────────────────────────────────────────────────────╯
- j/k move · enter open · / filter · : console · d del · e edit · t ttl · ? help · q quit
-```
+<p align="center">
+  <b>Peek inside Redis without memorizing a single command.</b><br>
+  A lightweight terminal UI with the visual overview of RedisInsight and the speed of <code>redis-cli</code>, in one small binary.
+</p>
+
+<p align="center">
+  <img src="assets/demo.gif" alt="redpeek demo: browsing the key tree, JSON values, fuzzy search, switching databases and the built-in console">
+</p>
 
 ## Features
 
@@ -42,7 +37,9 @@ cargo install --path . --locked     # installs `redpeek` into ~/.cargo/bin
 
 ```sh
 redpeek                                   # default profile, or redis://127.0.0.1:6379
-redpeek -u redis://:pass@host:6379/2      # explicit URL (rediss:// for TLS)
+redpeek -u redis://:pass@host:6379/2      # explicit URL
+redpeek -u rediss://user:pass@host:6380   # TLS (system root certificates)
+redpeek -u 'rediss://host:6380/#insecure' # TLS with a self-signed certificate
 redpeek -p prod                           # a profile from the config file
 redpeek -n 3 --readonly                   # db 3, writes blocked
 redpeek --help

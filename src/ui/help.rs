@@ -1,6 +1,6 @@
 //! `?` overlay listing every shortcut, so nothing has to be memorized.
 
-use ratatui::layout::Rect;
+use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Paragraph};
 use ratatui::Frame;
@@ -50,10 +50,15 @@ const SECTIONS: &[(&str, &[(&str, &str)])] = &[
     ),
 ];
 
-pub fn draw(frame: &mut Frame, area: Rect) {
+const COLUMN_WIDTH: u16 = 64;
+
+fn section_lines(
+    sections: &[(&'static str, &'static [(&'static str, &'static str)])],
+    gap: bool,
+) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
-    for (i, (section, bindings)) in SECTIONS.iter().enumerate() {
-        if i > 0 {
+    for (i, (section, bindings)) in sections.iter().enumerate() {
+        if i > 0 && gap {
             lines.push(Line::default());
         }
         lines.push(Line::from(Span::styled(*section, theme::accent())));
@@ -64,12 +69,42 @@ pub fn draw(frame: &mut Frame, area: Rect) {
             ]));
         }
     }
-    let height = lines.len() as u16 + 2;
-    let rect = centered(area, 66, height);
+    lines
+}
+
+/// Draws the help in one column when it fits, otherwise in two side by side
+/// (or, on small terminals, one compact column without blank lines).
+pub fn draw(frame: &mut Frame, area: Rect) {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(theme::border(true))
         .title(Span::styled(" Help · any key closes ", theme::bold()));
+
+    let single = section_lines(SECTIONS, true);
+    let fits_single = single.len() as u16 + 2 <= area.height;
+    let fits_double = area.width >= COLUMN_WIDTH * 2 + 3;
+
+    if fits_single || !fits_double {
+        let lines = if fits_single {
+            single
+        } else {
+            section_lines(SECTIONS, false)
+        };
+        let rect = centered(area, COLUMN_WIDTH + 2, lines.len() as u16 + 2);
+        frame.render_widget(Clear, rect);
+        frame.render_widget(Paragraph::new(lines).block(block), rect);
+        return;
+    }
+
+    let (left, right) = SECTIONS.split_at(SECTIONS.len().div_ceil(2));
+    let (left, right) = (section_lines(left, true), section_lines(right, true));
+    let height = left.len().max(right.len()) as u16 + 2;
+    let rect = centered(area, COLUMN_WIDTH * 2 + 3, height);
     frame.render_widget(Clear, rect);
-    frame.render_widget(Paragraph::new(lines).block(block), rect);
+    let inner = block.inner(rect);
+    frame.render_widget(block, rect);
+    let [l, r] = Layout::horizontal([Constraint::Length(COLUMN_WIDTH + 1), Constraint::Fill(1)])
+        .areas(inner);
+    frame.render_widget(Paragraph::new(left), l);
+    frame.render_widget(Paragraph::new(right), r);
 }

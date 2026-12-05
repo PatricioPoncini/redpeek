@@ -38,7 +38,11 @@ pub fn draw(frame: &mut Frame, app: &App, area: Rect) {
             ));
             if let Some(size) = app.dbsize {
                 spans.push(Span::styled(" · ", theme::dim()));
-                spans.push(Span::raw(format!("{} keys", thousands(size))));
+                spans.push(Span::raw(format!(
+                    "{} {}",
+                    thousands(size),
+                    if size == 1 { "key" } else { "keys" }
+                )));
             }
         }
     }

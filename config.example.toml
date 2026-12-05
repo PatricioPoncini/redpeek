@@ -1,0 +1,23 @@
+# redpeek configuration
+# Copy to ~/.config/redpeek/config.toml (or $XDG_CONFIG_HOME/redpeek/config.toml)
+
+# Profile used when you run `redpeek` with no --url / --profile.
+default_profile = "local"
+
+# Keys are grouped into folders by this separator: user:42:name -> user/42/...
+separator = ":"
+
+# COUNT hint for every SCAN round-trip. Higher = fewer round-trips, bigger batches.
+scan_count = 500
+
+[profiles.local]
+url = "redis://127.0.0.1:6379"
+
+[profiles.staging]
+url = "redis://:password@staging.internal:6379"
+db = 1
+
+# TLS uses rediss://. readonly blocks every write (keys + console).
+[profiles.prod]
+url = "rediss://default:password@prod.example.com:6380"
+readonly = true

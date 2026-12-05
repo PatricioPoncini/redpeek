@@ -1,0 +1,15 @@
+# Local Redis for development and integration tests.
+#   make redis-up    # start
+#   make seed        # load sample data
+#   make redis-down  # stop and remove
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redpeek-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15

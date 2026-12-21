@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" width="180" alt="redpeek logo: a red spy with a magnifying glass">
+  <img src="assets/logo.png" width="200" alt="redpeek logo: a red crab spy with a fedora, sunglasses and a magnifying glass, peeking out of a stack of database layers">
 </p>
 
 <h1 align="center">redpeek</h1>

@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/logo.svg" width="180" alt="redpeek logo: a red spy with a magnifying glass">
-</p>
-
 <h1 align="center">redpeek</h1>
 
 <p align="center">

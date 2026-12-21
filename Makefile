@@ -1,6 +1,6 @@
 TEST_URL ?= redis://127.0.0.1:6379/15
 
-.PHONY: help build release run test test-integration lint fmt check install redis-up redis-down seed seed-bulk seed-demo seed-reset demo-gif
+.PHONY: help build release run test test-integration lint fmt check install redis-up redis-down seed seed-bulk seed-demo seed-reset
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[31m%-18s\033[0m %s\n", $$1, $$2}'
@@ -51,8 +51,3 @@ seed-reset: ## Wipe the dev Redis and load every sample dataset
 	docker compose exec -T redis redis-cli FLUSHALL >/dev/null
 	./scripts/seed.sh
 	./scripts/seed-demo.sh
-
-demo-gif: release ## Re-record assets/demo.gif (python venv with pyte + Pillow)
-	python3 -m venv target/demo-venv && target/demo-venv/bin/pip install -q pyte Pillow
-	printf '' > target/empty.toml
-	target/demo-venv/bin/python scripts/record_demo.py assets/demo.gif target/release/redpeek -c target/empty.toml

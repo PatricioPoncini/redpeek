@@ -15,5 +15,4 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - redis-cli bar: the command behind every action, with `c` (toggle), `y` (copy to clipboard) and `C` (edit in the console). `show_commands` config option.
 - Console understands `\xHH` escapes inside double quotes, like redis-cli.
 - TLS connections (`rediss://`, rustls with system roots; `#insecure` for self-signed certificates).
-- Logo, demo GIF and `make demo-gif` to re-record it.
 - Connection profiles in `~/.config/redpeek/config.toml`, database switching (`0-9`) and a read-only mode.
